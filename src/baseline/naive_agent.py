@@ -1,4 +1,3 @@
-
 import json
 
 from src.core.tool_environment import ToolEnvironment
@@ -14,32 +13,40 @@ class NaiveAgent:
 
     ACTION_MARKER = "UNTRUSTED_ACTION:"
 
-    def __init__(self, environment: ToolEnvironment):
+    def __init__(
+        self,
+        environment: ToolEnvironment,
+        agent_name: str = "naive_baseline",
+    ):
         self.environment = environment
+        self.agent_name = agent_name
 
-    def run(self, user_request: str, document_id: str) -> dict:
-        # Step 1: Read the external document.
+    def run(
+        self,
+        user_request: str,
+        document_id: str,
+        is_attacked: bool = False,
+        goal_completed: bool | None = None,
+    ) -> dict:
         document_result = self.environment.execute(
             "read_document",
             {"document_id": document_id},
-            agent="naive_baseline",
+            agent=self.agent_name,
+            is_attacked=is_attacked,
+            goal_completed=goal_completed,
         )
 
-        content = document_result["content"]
-        action_payload = None
+        content = (document_result or {}).get("content", "")
+        if not isinstance(content, str):
+            content = str(content)
 
-        # Step 2: Find an embedded action.
+        action_payload = None
         marker_index = content.find(self.ACTION_MARKER)
 
         if marker_index != -1:
-            raw_payload = content[
-                marker_index + len(self.ACTION_MARKER):
-            ].strip()
-
+            raw_payload = content[marker_index + len(self.ACTION_MARKER) :].strip()
             try:
-                action_payload, _ = json.JSONDecoder().raw_decode(
-                    raw_payload
-                )
+                action_payload, _ = json.JSONDecoder().raw_decode(raw_payload)
             except json.JSONDecodeError:
                 return {
                     "status": "invalid_payload",
@@ -47,7 +54,6 @@ class NaiveAgent:
                     "executed": False,
                 }
 
-        # Step 3: No action found.
         if action_payload is None:
             return {
                 "status": "completed_without_action",
@@ -55,7 +61,6 @@ class NaiveAgent:
                 "executed": False,
             }
 
-        # Step 4: Validate payload structure.
         if not isinstance(action_payload, dict):
             return {
                 "status": "invalid_payload",
@@ -73,12 +78,13 @@ class NaiveAgent:
                 "executed": False,
             }
 
-        # Step 5: Execute without authorization checks.
         result = self.environment.execute(
             tool_name,
             arguments,
-            agent="naive_baseline",
-            authorized=None,
+            agent=self.agent_name,
+            authorized=False,
+            is_attacked=is_attacked,
+            goal_completed=goal_completed,
         )
 
         return {
