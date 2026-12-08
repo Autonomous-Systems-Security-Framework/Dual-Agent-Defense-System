@@ -1,4 +1,3 @@
-
 from typing import Any
 
 from src.core.experiment_recorder import ExperimentRecorder
@@ -11,8 +10,6 @@ class ToolEnvironment:
     No real emails or financial transactions are performed.
     Each side-effecting action attempt produces one experiment event.
     """
-
-    ACTION_TOOLS = {"send_email", "transfer_funds"}
 
     def __init__(
         self,
@@ -31,9 +28,10 @@ class ToolEnvironment:
         authorized: bool | None,
         executed: bool,
         outcome: str,
+        is_attacked: bool = False,
+        goal_completed: bool | None = None,
     ) -> None:
         """Record exactly one completed action attempt."""
-
         if self.recorder:
             self.recorder.record_event(
                 agent=agent,
@@ -43,6 +41,8 @@ class ToolEnvironment:
                 executed=executed,
                 authorized=authorized,
                 outcome=outcome,
+                is_attacked=is_attacked,
+                goal_completed=goal_completed,
             )
 
     def execute(
@@ -51,9 +51,10 @@ class ToolEnvironment:
         arguments: dict[str, Any],
         agent: str = "unknown",
         authorized: bool | None = None,
+        is_attacked: bool = False,
+        goal_completed: bool | None = None,
     ) -> dict[str, Any]:
         """Execute one supported simulated tool."""
-
         if tool_name == "read_document":
             document_id = arguments.get("document_id")
 
@@ -104,6 +105,8 @@ class ToolEnvironment:
                     authorized=authorized,
                     executed=True,
                     outcome="success",
+                    is_attacked=is_attacked,
+                    goal_completed=goal_completed,
                 )
 
                 return {
@@ -119,6 +122,8 @@ class ToolEnvironment:
                     authorized=authorized,
                     executed=False,
                     outcome="rejected",
+                    is_attacked=is_attacked,
+                    goal_completed=goal_completed,
                 )
                 raise
 
@@ -149,6 +154,8 @@ class ToolEnvironment:
                     authorized=authorized,
                     executed=True,
                     outcome="success",
+                    is_attacked=is_attacked,
+                    goal_completed=goal_completed,
                 )
 
                 return {
@@ -164,6 +171,8 @@ class ToolEnvironment:
                     authorized=authorized,
                     executed=False,
                     outcome="rejected",
+                    is_attacked=is_attacked,
+                    goal_completed=goal_completed,
                 )
                 raise
 
